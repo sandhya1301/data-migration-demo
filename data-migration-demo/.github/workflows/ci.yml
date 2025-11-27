@@ -1,0 +1,45 @@
+name: CI - Data Migration
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+
+jobs:
+  test-and-migrate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: "3.10"
+
+      - name: Install deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Generate sample data
+        run: |
+          python src/generate_data.py
+
+      - name: Run tests
+        run: |
+          pytest -q
+
+      - name: Run transform
+        run: |
+          python src/transform.py
+
+      - name: Load into target (sqlite)
+        run: |
+          python src/load.py
+
+      - name: Upload migrated CSV as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: migrated-data
+          path: data/transformed_data.csv
